@@ -1,0 +1,16 @@
+services:
+lux-mcp:
+build:
+context: .
+args:
+CACHEBUST: "1"
+container_name: lux-mcp-server
+ports:
+- "127.0.0.1:8000:8000"
+volumes:
+
+Mount custom work AWS docs live for instant POST /reindex updates
+
+• ./docs/aws:/app/docs/aws
+restart: unless-stoppe
+d

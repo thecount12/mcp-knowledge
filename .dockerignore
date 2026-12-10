@@ -1,0 +1,10 @@
+.venv/
+pycache/
+.pyc
+knowledge.db
+knowledge.db-journal
+.git/
+docs/lux/
+docs/flux9/*
+docs/lumen9/*
+docs/pureC/*

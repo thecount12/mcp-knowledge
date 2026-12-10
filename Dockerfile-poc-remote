@@ -1,0 +1,64 @@
+Stage 1: Clone repos, build luxcheck/luxlint, and gather Markdown docs
+
+FROM debian:bookworm-slim AS builder
+RUN apt-get update && apt-get install -y --no-install-recommends 
+build-essential 
+ca-certificates 
+git 
+libcurl4-openssl-dev 
+libssl-dev 
+&& rm -rf /var/lib/apt/lists/*
+WORKDIR /repos
+
+Clone your repositories (public repos; pass --build-arg CACHEBUST=$(date +%s) to refresh)
+
+ARG CACHEBUST=1
+RUN git clone --depth 1 https://github.com/thecount12/lux.git && 
+git clone --depth 1 https://github.com/thecount12/flux9.git && 
+git clone --depth 1 https://github.com/thecount12/lumen9.git && 
+git clone --depth 1 https://github.com/thecount12/pureC.git
+
+Compile POSIX lux, luxcheck, and luxlint
+
+WORKDIR /repos/lux/posix
+RUN make
+
+Stage 2: Lightweight Python runtime for FastAPI + FastMCP
+
+FROM python:3.12-slim
+RUN apt-get update && apt-get install -y --no-install-recommends 
+libcurl4 
+libssl3 
+&& rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+
+Install Python dependencies
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+Copy compiled Lux validation binaries from Stage 1
+
+COPY --from=builder /repos/lux/posix/luxcheck /usr/local/bin/luxcheck
+COPY --from=builder /repos/lux/posix/luxlint /usr/local/bin/luxlint
+
+Copy server application and custom AWS docs
+
+COPY indexer.py server.py ./
+COPY docs/ ./docs/
+
+Copy real Markdown files (replacing host symlinks) into /app/docs
+
+RUN mkdir -p /app/docs/lux /app/docs/flux9 /app/docs/lumen9 /app/docs/pureC /app/docs/aws && 
+cp /repos/lux/.md /app/docs/lux/ 2>/dev/null || true && 
+cp /repos/flux9/.md /app/docs/flux9/ 2>/dev/null || true && 
+cp /repos/lumen9/.md /app/docs/lumen9/ 2>/dev/null || true && 
+cp /repos/pureC/.md /app/docs/pureC/ 2>/dev/null || true
+
+Pre-build the SQLite FTS5 index inside the image
+
+RUN python3 indexer.py
+ENV LUXCHECK_BIN=/usr/local/bin/luxcheck
+ENV LUXLINT_BIN=/usr/local/bin/luxlint
+EXPOSE 8000
+CMD ["uvicorn", "server:app", "--host", "0.0.0.0", "--port", "8000"]

@@ -1,0 +1,4 @@
+• Manual Local Run: Keep using ./sync_docs.sh and uvicorn server:app --host 127.0.0.1 --port 8000 on your primary dev box whenever you are actively editing lux or flux9 docs locally.
+• Work / Portable Run: Run docker compose up -d --build on any work machine. To pull fresh commits from GitHub into the container later, run docker compose build --build-arg CACHEBUST=$(date +%s) && docker compose up -d.
+
+
